@@ -3,6 +3,15 @@
 A complete original, mobile-first T20 match centre with real WebSockets, a continuously running demo, persistence, guarded LLM features, Redis cross-instance fan-out, Web Push wicket alerts, offline PWA and voice questions.
 
 **Simulated cricket, not an official cricket feed.** The archive contains runnable source, not a mockup. All requested features have code paths. Actual external-service and browser verification still needs a configured model, Redis service, and browser/HTTPS environment.
+## Live Demo
+
+- Application: https://krikbuzzbyaditi.duckdns.org/
+- API Health: https://krikbuzzbyaditi.duckdns.org/api/health
+- System Status: https://krikbuzzbyaditi.duckdns.org/api/system/status
+
+Deployed on AWS Lightsail using Docker Compose, two Node.js
+API instances, Redis Pub/Sub, persistent SQLite storage,
+Nginx load balancing and Caddy HTTPS.
 
 ## Quick start on Windows (Node 24+)
 
@@ -21,9 +30,10 @@ DB_PATH=./data/krikbuzz.sqlite
 BALL_INTERVAL_MS=2500
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=replace-with-a-unique-strong-password
-LLM_BASE_URL=https://openrouter.ai/api/v1
-LLM_API_KEY=your_actual_key
-LLM_MODEL=your_provider_model_id
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_API_KEY=your_groq_api_key
+LLM_MODEL=openai/gpt-oss-20b
+REQUIRE_AI_MODERATION=true
 REQUIRE_AI_MODERATION=true
 LLM_MAX_ATTEMPTS=2
 VAPID_SUBJECT=mailto:your-real-contact@example.com
@@ -164,8 +174,8 @@ your-domain.example {
 }
 ```
 
-Run the real Redis test and live LLM test on the VM, validate API health publicly, observe WSS replay and push from a real browser. To test the actual public evaluator endpoint at 50 concurrent sockets, use `npm run test:public -- https://your-domain.example` (read-only load). This package is **not already publicly deployed**: no VM, domain, real Redis instance, model credentials or push subscription were available to the build environment.
-
+Run the real Redis test and live LLM test on the VM, validate API health publicly, observe WSS replay and push from a real browser. To test the actual public evaluator endpoint at 50 concurrent sockets, use `npm run test:public -- https://your-domain.example` (read-only load).The application is publicly deployed on AWS Lightsail
+and accessible via HTTPS and secure WebSockets (WSS).
 ## Important limits
 
 - SQLite on a single shared host is adequate for the requested two nodes, not a 100,000-fan distributed production database.
