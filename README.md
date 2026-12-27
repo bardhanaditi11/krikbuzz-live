@@ -47,6 +47,58 @@ npm start
 Open http://localhost:3000. The fresh demo begins at 0/0 and automatically delivers balls. No npm dependency installation is required for the app. Use sign-up to create a fan, or login with the configured admin credentials to expose the admin delivery buttons.
 
 For initial offline development without an LLM: leave LLM fields blank and set REQUIRE_AI_MODERATION=false. The score feed uses factual fallback; this is **not live AI inference**. In final evaluation, use a capable provider and REQUIRE_AI_MODERATION=true. Moderation fails closed when strict mode is enabled (HTTP 503 for provider failure; HTTP 422 for detected abuse).
+## System Architecture
+
+```mermaid
+flowchart TB
+    USER["Cricket Fans<br/>Mobile / Desktop / PWA"]
+
+    subgraph AWS["AWS Lightsail Instance"]
+        CADDY["Caddy<br/>HTTPS / TLS"]
+
+        subgraph DOCKER["Docker Compose"]
+            NGINX["Nginx Load Balancer"]
+
+            A["Node.js API — Instance A<br/>REST API + WebSocket Hub"]
+            B["Node.js API — Instance B<br/>REST API + WebSocket Hub"]
+
+            REDIS[("Redis 7<br/>Pub/Sub")]
+            DB[("Shared SQLite WAL<br/>Persistent Storage")]
+
+            NGINX --> A
+            NGINX --> B
+
+            A <-->|Event notifications| REDIS
+            B <-->|Event notifications| REDIS
+
+            A <-->|Read / Write| DB
+            B <-->|Read / Write| DB
+        end
+
+        CADDY --> NGINX
+    end
+
+    USER <-->|HTTPS / WSS| CADDY
+
+    A <-->|LLM API| AI
+    B <-->|LLM API| AI
+
+    AI["Groq GPT-OSS 20B<br/>Commentary / Q&A<br/>Moderation / Summaries"]
+
+    A -->|Wicket alerts| PUSH
+    B -->|Wicket alerts| PUSH
+
+    PUSH["Web Push Service"]
+    PUSH -->|Push notifications| USER
+```
+Architecture highlights
+- Horizontal API scaling: Two independent Node.js instances behind Nginx.
+- Real-time communication: WebSockets with Redis Pub/Sub and durable event recovery.
+- Persistent storage: Shared SQLite WAL database for users, balls, predictions, chat and background jobs.
+- Non-blocking AI: Commentary and innings summaries run asynchronously with factual validation.
+- Resilience: Sequence-based reconnect recovery, shared transactional simulator clock and factual fallback.
+- Deployment: AWS Lightsail, Docker Compose, DuckDNS and Caddy HTTPS.
+Design limitation: The current architecture supports multiple API instances on a single host. Future multi-host scaling would require migrating the shared SQLite database to PostgreSQL.
 
 ### Provider capacity
 
