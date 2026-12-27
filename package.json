@@ -1,0 +1,20 @@
+{
+  "name": "krikbuzz-live",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "test": "node --test tests/*.test.js",
+    "test:load": "node --test tests/load.test.js",
+    "test:redis": "node tests/run-redis-test.js",
+    "test:llm": "node --env-file-if-exists=.env tests/live-llm.js",
+    "test:push": "node --test tests/push.test.js tests/pwa.test.js",
+    "test:browser": "node tests/browser-smoke.js",
+    "test:public": "node tests/public-load.js"
+  }
+}

@@ -1,0 +1,419 @@
+{
+  "info": {
+    "name": "Krikbuzz Live 2.0 \u2014 API contract",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Start the server. Run List matches immediately before Lock prediction because the simulator advances. Set adminPassword from .env. For WS, open ws://localhost:3000/ws?matchId=demo&since=0. In Compose, baseUrl can also be http://localhost:3001 or http://localhost:3002. Checkout /api/system/status for Redis and jobs. Enable push subscriptions in a real browser; do not manually create subscription keys in Postman."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "fanEmail",
+      "value": "fan@example.com"
+    },
+    {
+      "key": "fanPassword",
+      "value": "demo-password-123"
+    },
+    {
+      "key": "fanToken",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@example.com"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "innings",
+      "value": "1"
+    },
+    {
+      "key": "over",
+      "value": "1"
+    },
+    {
+      "key": "lastSeq",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Healthy',()=>pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sign up as fan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{fanEmail}}\",\n  \"password\": \"{{fanPassword}}\",\n  \"name\": \"Demo Fan\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Authenticated',()=>pm.expect(pm.response.code).to.be.oneOf([200,201]));",
+              "if(pm.response.code<300)pm.collectionVariables.set('fanToken',pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login fan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{fanEmail}}\",\n  \"password\": \"{{fanPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Authenticated',()=>pm.expect(pm.response.code).to.be.oneOf([200,201]));",
+              "if(pm.response.code<300)pm.collectionVariables.set('fanToken',pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List matches",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/matches"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m=pm.response.json().matches[0];",
+              "pm.collectionVariables.set('innings',m.predictionTarget.innings);",
+              "pm.collectionVariables.set('over',m.predictionTarget.over);",
+              "pm.collectionVariables.set('lastSeq',m.lastSeq);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replay balls",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/matches/demo/balls?since={{lastSeq}}"
+      }
+    },
+    {
+      "name": "Lock prediction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/matches/demo/predictions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"innings\":{{innings}},\"over\":{{over}},\"bucket\":\"6-10\"}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{fanToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Check leaderboard",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/matches/demo/leaderboard"
+      }
+    },
+    {
+      "name": "Fan chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/matches/demo/chat",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"What a great match!\"\n}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{fanToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Abuse blocked (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/matches/demo/chat",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"You are an idiot!\"\n}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{fanToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Blocked',()=>pm.expect(pm.response.code).to.eql(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ask match",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/matches/demo/ask",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Who is the top scorer?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Fan simulation blocked (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/matches/demo/simulate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outcome\": \"4\"\n}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{fanToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Forbidden',()=>pm.expect(pm.response.code).to.eql(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code===200)pm.collectionVariables.set('adminToken',pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin simulate",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/matches/demo/simulate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outcome\": \"W\"\n}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "System diagnostics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/system/status"
+      }
+    },
+    {
+      "name": "Innings summaries",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/matches/demo/summaries"
+      }
+    },
+    {
+      "name": "Public VAPID key",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/push/key"
+      }
+    },
+    {
+      "name": "Revoke fan session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/logout",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{fanToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    }
+  ]
+}

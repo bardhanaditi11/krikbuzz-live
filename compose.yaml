@@ -1,0 +1,46 @@
+# Full two-instance deployment. Both nodes share a local, single-host SQLite WAL
+# volume. Redis is the cross-instance low-latency notification channel.
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--save","","--appendonly","no"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped
+  api-a: &api
+    build: .
+    env_file: .env
+    environment:
+      DB_PATH: /app/data/krikbuzz.sqlite
+      PORT: 3000
+      REDIS_URL: redis://redis:6379
+      TRUST_PROXY: "true"
+    volumes:
+      - match-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3000"
+    restart: unless-stopped
+  api-b:
+    <<: *api
+    ports:
+      - "127.0.0.1:3002:3000"
+  gateway:
+    image: nginx:alpine
+    depends_on:
+      - api-a
+      - api-b
+    ports:
+      - "127.0.0.1:3000:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+volumes:
+  match-data:

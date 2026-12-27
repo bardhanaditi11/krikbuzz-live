@@ -1,0 +1,34 @@
+
+> krikbuzz-live@2.0.0 test
+> node --test tests/*.test.js
+
+✔ LLM generates grounded sentences, three highlights, Q&A and moderation; enrichment never blocks delivery (1036.71269ms)
+✔ required API: secure roles, locks, scoring, chat moderation/rate, grounding, replay (930.294943ms)
+✔ SQLite survives restart and replay preserves sequence (173.817625ms)
+✔ simulator owns the clock and emits balls without HTTP simulation requests (459.788597ms)
+✔ large reconnect replay is paginated and ordered ahead of concurrent live balls (318.11257ms)
+Default simulator gaps: 2604, 2609 ms
+✔ default simulator cadence: consecutive deliveries within 3 seconds (5602.995911ms)
+✔ legal deliveries, extras, wickets, run rate and strike are ball-accurate (7.660651ms)
+✔ innings finish at 120 legal balls, 10 wickets or chase target; sequence remains independent (12.246347ms)
+✔ bucket boundaries, adjacent points, factual commentary and answers (1.210428ms)
+50-client fan-out worst latency: 22.39 ms
+✔ 50 simultaneous fans receive each ball in order in under 1000ms, plus reconnect catch-up (644.215733ms)
+RESP harness: 2 Node processes, 50 clients, 300 delivery observations; max 11.92 ms
+✔ two independent Node processes share predictions, auth, chat and replay through RESP Pub/Sub (protocol harness) (1161.610722ms)
+﹣ real Redis integration — run with REDIS_TEST_URL against Redis 7 (1.084439ms) # SKIP
+Shared clock + Redis-message-loss fallback verified.
+✔ shared simulator has one clock; failover and missed Redis notifications recover through outbox (735.102668ms)
+✔ Web Push payload decrypts and ES256 VAPID signature verifies (17.82942ms)
+✔ subscribed fan receives a wicket push job without any open WebSocket; no ordinary-ball notification (214.63354ms)
+✔ last stored scorecard and cursor survive offline reload; deduplicate or detect delivery gaps (7.358284ms)
+✔ service worker caches all real shell assets, serves offline navigation, and handles push/click (119.942205ms)
+✔ HTML controls match JS IDs, install manifest icons exist, user can access required panels (46.943245ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 8137.377825
