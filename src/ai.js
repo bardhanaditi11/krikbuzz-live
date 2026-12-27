@@ -5,7 +5,20 @@ async function llm(system,input,{timeout=6000,maxTokens=160,temperature=0.2}={})
   try{
     const response=await fetch(process.env.LLM_BASE_URL.replace(/\/$/,'')+'/chat/completions',{
       method:'POST',headers:{Authorization:'Bearer '+process.env.LLM_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({model:process.env.LLM_MODEL,temperature,max_tokens:maxTokens,messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(input)}]}),
+      body: JSON.stringify({
+    model: process.env.LLM_MODEL,
+    temperature,
+    ...(process.env.LLM_MODEL === 'openai/gpt-oss-20b'
+        ? {
+            reasoning_effort: 'low',
+            max_completion_tokens: Math.max(maxTokens, 512)
+        }
+        : { max_tokens: maxTokens }),
+    messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: JSON.stringify(input) }
+    ]
+}),
       signal:AbortSignal.timeout(timeout)
     });
     if(!response.ok)return null;
